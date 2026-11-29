@@ -17,39 +17,39 @@ const EXPECTED_PRODUCTS = [
   ['Computador Lenovo', '3899.99', true, 'Repiit', 'notebooks'],
   ['Computador Samsung', '8549.99', false, 'Repiit', 'notebooks'],
   ['Smart TV Philips', '1229.00', true, 'Repiit', 'tvs'],
-  ['iPhone 15', '4769.10', true, 'Electree', 'eletronicos'],
-  ['Xbox Series X', '3599.99', true, 'Electree', 'eletronicos'],
-  ['Macbook Air', '15899.99', true, 'Electree', 'eletronicos'],
-  ['iPhone 16', '4598.99', false, 'Electree', 'eletronicos'],
-  ['S25 Ultra', '5769.10', true, 'Electree', 'eletronicos'],
-  ['iPad', '7859.00', true, 'Electree', 'eletronicos'],
-  ['Headset Gamer', '899.99', false, 'Electree', 'eletronicos'],
-  ['Nintendo Switch 2', '4799.99', false, 'Electree', 'eletronicos'],
-  ['JBL', '1399.00', true, 'Electree', 'eletronicos'],
-  ['Xbox Series S', '1499.99', true, 'Electree', 'eletronicos'],
+  ['iPhone 15', '4769.10', true, 'Bersay', 'eletronicos'],
+  ['Xbox Series X', '3599.99', true, 'Hobby', 'eletronicos'],
+  ['Macbook Air', '15899.99', true, 'Repiit', 'eletronicos'],
+  ['iPhone 16', '4598.99', false, 'Bersay', 'eletronicos'],
+  ['S25 Ultra', '5769.10', true, 'Bersay', 'eletronicos'],
+  ['iPad', '7859.00', true, 'Bersay', 'eletronicos'],
+  ['Headset Gamer', '899.99', false, 'Hobby', 'eletronicos'],
+  ['Nintendo Switch 2', '4799.99', false, 'Hobby', 'eletronicos'],
+  ['JBL', '1399.00', true, 'Repiit', 'eletronicos'],
+  ['Xbox Series S', '1499.99', true, 'Hobby', 'eletronicos'],
   ['Lápis Labial', '139.90', true, 'Rare Beauty', 'beleza'],
   ['Contorno', '289.90', true, 'Creamy Skincare', 'beleza'],
-  ['Iluminador', '249.90', true, 'Roots', 'beleza'],
+  ['Iluminador', '249.90', true, 'Rare Beauty', 'beleza'],
   ['Primer', '139.00', true, 'Rare Beauty', 'beleza'],
   ['Máscara de Cílios', '109.99', true, 'Creamy Skincare', 'beleza'],
-  ['Mini Blush', '99.99', false, 'Roots', 'beleza'],
+  ['Mini Blush', '99.99', false, 'Rare Beauty', 'beleza'],
   ['Pó Compacto', '119.50', true, 'Creamy Skincare', 'beleza'],
   ['Perfume Rare', '599.90', true, 'Rare Beauty', 'beleza'],
-  ['Bronzer', '254.99', true, 'Roots', 'beleza'],
+  ['Bronzer', '254.99', true, 'Rare Beauty', 'beleza'],
   ['Bruma Facial', '149.00', false, 'Rare Beauty', 'beleza'],
   ['Batom', '179.00', true, 'Creamy Skincare', 'beleza'],
-  ['Blush', '199.99', false, 'Roots', 'beleza'],
+  ['Blush', '199.99', false, 'Rare Beauty', 'beleza'],
   ['Gel Perfumado', '179.99', true, 'Rare Beauty', 'beleza'],
   ['Brownie Meio Amargo', '4.70', true, 'CJR', 'mercado'],
-  ['Brownie Tradicional', '3.80', false, 'Maumar', 'mercado'],
-  ['Nozes', '29.99', true, 'The Cro Brew', 'mercado'],
-  ['Banana', '3.99', true, 'd’carts & baskets', 'mercado'],
-  ['Limão Siciliano', '17.99', false, 'CJR', 'mercado'],
-  ['Leite', '4.99', true, 'Maumar', 'mercado'],
-  ['Manteiga', '23.99', true, 'The Cro Brew', 'mercado'],
+  ['Brownie Tradicional', '3.80', false, 'CJR', 'mercado'],
+  ['Nozes', '29.99', true, 'd’carts & baskets', 'mercado'],
+  ['Banana', '3.99', true, 'Maumar', 'mercado'],
+  ['Limão Siciliano', '17.99', false, 'Maumar', 'mercado'],
+  ['Leite', '4.99', true, 'd’carts & baskets', 'mercado'],
+  ['Manteiga', '23.99', true, 'd’carts & baskets', 'mercado'],
   ['Leite Condensado', '7.99', true, 'd’carts & baskets', 'mercado'],
-  ['Coca-Cola', '3.99', true, 'CJR', 'mercado'],
-  ['Farinha de Trigo', '6.99', true, 'Maumar', 'mercado'],
+  ['Coca-Cola', '3.99', true, 'd’carts & baskets', 'mercado'],
+  ['Farinha de Trigo', '6.99', true, 'd’carts & baskets', 'mercado'],
 ];
 
 describe('Demo seed options', () => {
@@ -135,7 +135,7 @@ describe('Demo seed (e2e)', () => {
 
     expect(summary).toMatchObject({
       subcategoriesCreated: 5,
-      usersCreated: 15,
+      usersCreated: 17,
     });
     const parent = await http()
       .get('/categories/by-slug/eletronicos')
@@ -160,7 +160,7 @@ describe('Demo seed (e2e)', () => {
       ['Maumar', 'demo.maumar@example.com', 'mercado', null],
       ['Mini Reno', 'demo.mini-reno@example.com', 'casa', null],
       ['Rare Beauty', 'demo.rare-beauty@example.com', 'beleza', null],
-      ['The Cro Brew', 'demo.the-cro-brew@example.com', 'mercado', null],
+      ['The Croc Brew', 'demo.the-cro-brew@example.com', 'mercado', null],
       ['Amoca', 'demo.amoca@example.com', 'moda', null],
       ['Creamy Skincare', 'demo.creamy-skincare@example.com', 'beleza', null],
       ['SneakerStore', 'demo.sneakerstore@example.com', 'moda', null],
@@ -170,9 +170,11 @@ describe('Demo seed (e2e)', () => {
       ['Melina Couture', 'demo.melina-couture@example.com', 'moda', null],
       ['Electree', 'demo.electree@example.com', 'eletronicos', null],
       ['Roots', 'demo.roots@example.com', 'beleza', null],
-      ['Whiskers', 'demo.whiskers@example.com', 'moda', null],
+      ['Whiskers', 'demo.whiskers@example.com', 'mercado', null],
+      ['Bersay', 'demo.bersay@example.com', 'eletronicos', null],
+      ['Hobby', 'demo.hobby@example.com', 'jogos', null],
     ]);
-    expect(await prisma.user.count()).toBe(15);
+    expect(await prisma.user.count()).toBe(17);
     await expectNoExtras();
   });
 
@@ -225,7 +227,7 @@ describe('Demo seed (e2e)', () => {
     await expectNoExtras();
   });
 
-  it('links each product to a store of the same root category', async () => {
+  it('links products as in Figma, and the others by root category', async () => {
     await run();
 
     const products = await prisma.product.findMany({
@@ -234,23 +236,81 @@ describe('Demo seed (e2e)', () => {
         category: { include: { parentCategory: true } },
       },
     });
-    for (const product of products) {
+    // Hobby stands for Jogos but sells the consoles Figma shows with its badge.
+    for (const product of products.filter((p) => p.store.name !== 'Hobby')) {
       const root = product.category.parentCategory ?? product.category;
       expect([product.name, product.store.category.slug]).toEqual([
         product.name,
         root.slug,
       ]);
     }
-    // Only these store links were read in Figma; any other is a demo choice.
+    // Only these links have no store badge on any Figma card.
     expect(
-      DEMO_PRODUCTS.filter((product) => product.storeLink === 'figma').map(
-        (product) => [product.name, product.storeKey],
+      DEMO_PRODUCTS.filter((product) => product.storeLink !== 'figma').map(
+        (product) => product.name,
       ),
     ).toEqual([
-      ['Computador Lenovo', 'repiit'],
-      ['Computador Samsung', 'repiit'],
-      ['Smart TV Philips', 'repiit'],
+      'Lápis Labial',
+      'Contorno',
+      'Primer',
+      'Máscara de Cílios',
+      'Pó Compacto',
+      'Bruma Facial',
+      'Batom',
+      'Gel Perfumado',
     ]);
+  });
+
+  it('corrects what earlier versions wrote against Figma, keeping ids', async () => {
+    await run();
+    const bySlug = (slug: string) =>
+      prisma.category.findUniqueOrThrow({ where: { slug } });
+    const byName = (name: string) =>
+      prisma.store.findFirstOrThrow({ where: { name } });
+    const nuts = await prisma.product.findFirstOrThrow({
+      where: { name: 'Nozes' },
+    });
+    const croc = await byName('The Croc Brew');
+    const whiskers = await byName('Whiskers');
+    await prisma.store.update({
+      where: { id: croc.id },
+      data: { name: 'The Cro Brew' },
+    });
+    await prisma.store.update({
+      where: { id: whiskers.id },
+      data: { categoryId: (await bySlug('moda')).id },
+    });
+    await prisma.product.update({
+      where: { id: nuts.id },
+      data: { storeId: croc.id, price: '30.50' },
+    });
+    // Not a value this seed ever wrote: it stays.
+    const roots = await byName('Roots');
+    await prisma.store.update({
+      where: { id: roots.id },
+      data: { categoryId: (await bySlug('farmacia')).id },
+    });
+
+    await expect(run()).resolves.toMatchObject({
+      corrected: 3,
+      productsCreated: 0,
+    });
+
+    expect((await byName('The Croc Brew')).id).toBe(croc.id);
+    expect((await byName('Whiskers')).categoryId).toBe(
+      (await bySlug('mercado')).id,
+    );
+    expect((await byName('Roots')).categoryId).toBe(
+      (await bySlug('farmacia')).id,
+    );
+    const moved = await prisma.product.findUniqueOrThrow({
+      where: { id: nuts.id },
+    });
+    expect([moved.storeId, moved.price.toFixed(2)]).toEqual([
+      (await byName('d’carts & baskets')).id,
+      '30.50',
+    ]);
+    await expect(run()).resolves.toMatchObject({ corrected: 0 });
   });
 
   it('creates accounts that can sign in, without storing the password', async () => {
@@ -283,6 +343,7 @@ describe('Demo seed (e2e)', () => {
       subcategoriesCreated: 0,
       usersCreated: 0,
       productsCreated: 0,
+      corrected: 0,
     });
     expect(second.stores.every((store) => !store.created)).toBe(true);
     expect(await snapshot()).toEqual(before);
@@ -292,8 +353,8 @@ describe('Demo seed (e2e)', () => {
     await Promise.all([run(), run()]);
 
     expect(await prisma.category.count()).toBe(13);
-    expect(await prisma.user.count()).toBe(15);
-    expect(await prisma.store.count()).toBe(15);
+    expect(await prisma.user.count()).toBe(17);
+    expect(await prisma.store.count()).toBe(17);
     expect(await prisma.product.count()).toBe(EXPECTED_PRODUCTS.length);
   });
 
@@ -318,7 +379,7 @@ describe('Demo seed (e2e)', () => {
     expect(await prisma.store.findUnique({ where: { id: store.id } })).toEqual(
       store,
     );
-    expect(await prisma.store.count()).toBe(16);
+    expect(await prisma.store.count()).toBe(18);
   });
 
   it.each([
@@ -456,7 +517,7 @@ describe('Demo seed (e2e)', () => {
       usersCreated: 0,
       productsCreated: 1,
     });
-    expect(await prisma.store.count()).toBe(15);
+    expect(await prisma.store.count()).toBe(17);
     expect(await prisma.product.count()).toBe(EXPECTED_PRODUCTS.length);
     await expect(
       prisma.store.findUniqueOrThrow({ where: { id: seededStore.id } }),
@@ -487,7 +548,7 @@ describe('Demo seed (e2e)', () => {
 
     const output = seed(demo);
     expect(output).not.toContain(PASSWORD);
-    expect(await prisma.store.count()).toBe(15);
+    expect(await prisma.store.count()).toBe(17);
     expect(await prisma.product.count()).toBe(EXPECTED_PRODUCTS.length);
 
     expect(seed(demo)).toContain('0 subcategories, 0 accounts and 0 products');

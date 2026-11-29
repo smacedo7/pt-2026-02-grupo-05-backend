@@ -5,6 +5,14 @@
 // The Figma frame is titled "tecnologia"; the official root for it is this one.
 export const DEMO_PARENT_CATEGORY_SLUG = 'eletronicos';
 
+export type DemoStore = {
+  key: string;
+  name: string;
+  categorySlug: string;
+  previousName?: string;
+  previousCategorySlug?: string;
+};
+
 // The filter buttons of the frame.
 export const DEMO_SUBCATEGORIES = [
   { name: 'Celulares', slug: 'celulares' },
@@ -14,15 +22,23 @@ export const DEMO_SUBCATEGORIES = [
   { name: 'Outros', slug: 'outros' },
 ] as const;
 
-// The store list of the Figma file, each with its category. The name identifies
-// the store on later runs. "key" builds the owner account:
-// demo.<key>@example.com.
-export const DEMO_STORES = [
+// Stores of the Figma file, each with its category. The name identifies the store
+// on later runs. "key" builds the owner account: demo.<key>@example.com.
+// "previousName" and "previousCategorySlug" are what earlier versions of this
+// seed wrote against the Figma: a demo store still holding them is corrected.
+// Bersay and Hobby are not in the store list; they appear as badges on product
+// cards. Hobby ("game lovers") also stands for the Jogos category.
+export const DEMO_STORES: readonly DemoStore[] = [
   { key: 'cjr', name: 'CJR', categorySlug: 'mercado' },
   { key: 'maumar', name: 'Maumar', categorySlug: 'mercado' },
   { key: 'mini-reno', name: 'Mini Reno', categorySlug: 'casa' },
   { key: 'rare-beauty', name: 'Rare Beauty', categorySlug: 'beleza' },
-  { key: 'the-cro-brew', name: 'The Cro Brew', categorySlug: 'mercado' },
+  {
+    key: 'the-cro-brew',
+    name: 'The Croc Brew',
+    previousName: 'The Cro Brew',
+    categorySlug: 'mercado',
+  },
   { key: 'amoca', name: 'Amoca', categorySlug: 'moda' },
   { key: 'creamy-skincare', name: 'Creamy Skincare', categorySlug: 'beleza' },
   { key: 'sneakerstore', name: 'SneakerStore', categorySlug: 'moda' },
@@ -32,17 +48,27 @@ export const DEMO_STORES = [
   { key: 'melina-couture', name: 'Melina Couture', categorySlug: 'moda' },
   { key: 'electree', name: 'Electree', categorySlug: 'eletronicos' },
   { key: 'roots', name: 'Roots', categorySlug: 'beleza' },
-  { key: 'whiskers', name: 'Whiskers', categorySlug: 'moda' },
-] as const;
+  {
+    key: 'whiskers',
+    name: 'Whiskers',
+    categorySlug: 'mercado',
+    previousCategorySlug: 'moda',
+  },
+  { key: 'bersay', name: 'Bersay', categorySlug: 'eletronicos' },
+  { key: 'hobby', name: 'Hobby', categorySlug: 'jogos' },
+];
 
 // Names, prices and availability come from the legible product list taken from
 // Figma. A product is only seeded when it has a price and availability there.
 //
 // "storeLink" says where the link between product and store comes from:
-// - "figma": the store logo was read on the product card in Figma.
-// - "associacao-de-demonstracao" (associação de demonstração): no store could be
-//   identified, so a listed store of the same category was chosen for the demo.
-//   It is NOT information confirmed by Figma.
+// - "figma": the store badge was read on the product card in Figma.
+// - "associacao-de-demonstracao" (associação de demonstração): no card shows a
+//   store, so one of the same category was chosen for the demo. It is NOT
+//   information confirmed by Figma.
+//
+// "previousStoreKey" is the store an earlier version of this seed used against
+// the Figma: a demo product still there is moved, keeping its id.
 //
 // The subcategories of the Repiit products are inferred from the kind of product.
 // The others stay directly in the root category: none was identified for them.
@@ -53,7 +79,8 @@ const AVAILABLE = 10;
 const UNAVAILABLE = 0;
 
 type DemoProduct = {
-  storeKey: (typeof DEMO_STORES)[number]['key'];
+  storeKey: string;
+  previousStoreKey?: string;
   storeLink: 'figma' | 'associacao-de-demonstracao';
   categorySlug: string;
   name: string;
@@ -88,89 +115,99 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: AVAILABLE,
   },
 
-  // Eletrônicos: associação de demonstração (store not identified in Figma).
+  // Eletrônicos.
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'bersay',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'iPhone 15',
     price: '4769.10',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'hobby',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'Xbox Series X',
     price: '3599.99',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'repiit',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'Macbook Air',
     price: '15899.99',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'bersay',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'iPhone 16',
     price: '4598.99',
     stock: UNAVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'bersay',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'S25 Ultra',
     price: '5769.10',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'bersay',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'iPad',
     price: '7859.00',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'hobby',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'Headset Gamer',
     price: '899.99',
     stock: UNAVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'hobby',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'Nintendo Switch 2',
     price: '4799.99',
     stock: UNAVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'repiit',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'JBL',
     price: '1399.00',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'electree',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'hobby',
+    previousStoreKey: 'electree',
+    storeLink: 'figma',
     categorySlug: 'eletronicos',
     name: 'Xbox Series S',
     price: '1499.99',
     stock: AVAILABLE,
   },
 
-  // Beleza: associação de demonstração (store not identified in Figma).
+  // Beleza.
   {
     storeKey: 'rare-beauty',
     storeLink: 'associacao-de-demonstracao',
@@ -188,8 +225,9 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: AVAILABLE,
   },
   {
-    storeKey: 'roots',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'rare-beauty',
+    previousStoreKey: 'roots',
+    storeLink: 'figma',
     categorySlug: 'beleza',
     name: 'Iluminador',
     price: '249.90',
@@ -212,8 +250,9 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: AVAILABLE,
   },
   {
-    storeKey: 'roots',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'rare-beauty',
+    previousStoreKey: 'roots',
+    storeLink: 'figma',
     categorySlug: 'beleza',
     name: 'Mini Blush',
     price: '99.99',
@@ -229,15 +268,16 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
   },
   {
     storeKey: 'rare-beauty',
-    storeLink: 'associacao-de-demonstracao',
+    storeLink: 'figma',
     categorySlug: 'beleza',
     name: 'Perfume Rare',
     price: '599.90',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'roots',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'rare-beauty',
+    previousStoreKey: 'roots',
+    storeLink: 'figma',
     categorySlug: 'beleza',
     name: 'Bronzer',
     price: '254.99',
@@ -260,8 +300,9 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: AVAILABLE,
   },
   {
-    storeKey: 'roots',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'rare-beauty',
+    previousStoreKey: 'roots',
+    storeLink: 'figma',
     categorySlug: 'beleza',
     name: 'Blush',
     price: '199.99',
@@ -276,26 +317,28 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: AVAILABLE,
   },
 
-  // Mercado: associação de demonstração (store not identified in Figma).
+  // Mercado.
   {
     storeKey: 'cjr',
-    storeLink: 'associacao-de-demonstracao',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Brownie Meio Amargo',
     price: '4.70',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'maumar',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'cjr',
+    previousStoreKey: 'maumar',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Brownie Tradicional',
     price: '3.80',
     stock: UNAVAILABLE,
   },
   {
-    storeKey: 'the-cro-brew',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'dcarts-baskets',
+    previousStoreKey: 'the-cro-brew',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Nozes',
     description: 'Preço por kg.',
@@ -303,8 +346,9 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: AVAILABLE,
   },
   {
-    storeKey: 'dcarts-baskets',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'maumar',
+    previousStoreKey: 'dcarts-baskets',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Banana',
     description: 'Preço por kg.',
@@ -312,8 +356,9 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: AVAILABLE,
   },
   {
-    storeKey: 'cjr',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'maumar',
+    previousStoreKey: 'cjr',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Limão Siciliano',
     description: 'Preço por kg.',
@@ -321,16 +366,18 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     stock: UNAVAILABLE,
   },
   {
-    storeKey: 'maumar',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'dcarts-baskets',
+    previousStoreKey: 'maumar',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Leite',
     price: '4.99',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'the-cro-brew',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'dcarts-baskets',
+    previousStoreKey: 'the-cro-brew',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Manteiga',
     price: '23.99',
@@ -338,23 +385,25 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
   },
   {
     storeKey: 'dcarts-baskets',
-    storeLink: 'associacao-de-demonstracao',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Leite Condensado',
     price: '7.99',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'cjr',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'dcarts-baskets',
+    previousStoreKey: 'cjr',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Coca-Cola',
     price: '3.99',
     stock: AVAILABLE,
   },
   {
-    storeKey: 'maumar',
-    storeLink: 'associacao-de-demonstracao',
+    storeKey: 'dcarts-baskets',
+    previousStoreKey: 'maumar',
+    storeLink: 'figma',
     categorySlug: 'mercado',
     name: 'Farinha de Trigo',
     price: '6.99',

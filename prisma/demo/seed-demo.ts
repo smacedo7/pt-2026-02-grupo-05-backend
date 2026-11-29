@@ -8,6 +8,7 @@ import {
   DEMO_PRODUCTS,
   DEMO_STORES,
   DEMO_SUBCATEGORIES,
+  DemoStore,
 } from './data';
 
 // Same minimum as the registration route.
@@ -21,6 +22,8 @@ export type DemoSummary = {
   usersCreated: number;
   stores: { id: number; name: string; created: boolean }[];
   productsCreated: number;
+  // Records of earlier versions brought in line with the Figma.
+  corrected: number;
 };
 
 type Tx = Prisma.TransactionClient;
@@ -72,9 +75,10 @@ function assertLocalDatabase(databaseUrl: string | undefined): void {
   }
 }
 
-// Creates only what is missing and never updates or deletes. Everything runs in
-// one transaction: on any conflict, no demonstration data is written.
-// The official categories must already exist.
+// Creates what is missing and never deletes. The only updates are corrections of
+// demo records that still hold a value an earlier version wrote against the
+// Figma. Everything runs in one transaction: on any conflict, no demonstration
+// data is written. The official categories must already exist.
 export async function seedDemo(
   prisma: PrismaClient,
   { password }: DemoOptions,
@@ -100,35 +104,35 @@ export async function seedDemo(
       const subcategoriesCreated = await seedSubcategories(tx, parent.id);
 
       let usersCreated = 0;
+      let corrected = 0;
       const stores: DemoSummary['stores'] = [];
       const storeIds = new Map<string, number>();
-      for (const { key, name, categorySlug } of DEMO_STORES) {
-        const owner = await findOrCreateOwner(tx, key, name, passwordHash);
+      for (const demo of DEMO_STORES) {
+        const owner = await findOrCreateOwner(
+          tx,
+          demo.key,
+          demo.name,
+          passwordHash,
+        );
         if (owner.created) usersCreated += 1;
 
-        const existing = await tx.store.findFirst({
-          where: { userId: owner.id, name },
-          orderBy: { id: 'asc' },
-          select: { id: true },
-        });
-        let store = existing;
-        if (!store) {
-          const category = await tx.category.findUniqueOrThrow({
-            where: { slug: categorySlug },
-            select: { id: true },
-          });
-          store = await tx.store.create({
-            data: { userId: owner.id, categoryId: category.id, name },
-            select: { id: true },
-          });
-        }
-        stores.push({ id: store.id, name, created: existing === null });
-        storeIds.set(key, store.id);
+        const store = await findOrCreateStore(tx, owner.id, demo);
+        corrected += store.corrected;
+        stores.push({ id: store.id, name: demo.name, created: store.created });
+        storeIds.set(demo.key, store.id);
       }
 
-      const productsCreated = await seedProducts(tx, storeIds);
+      const products = await seedProducts(tx, storeIds);
+      corrected += products.moved;
+      const productsCreated = products.created;
 
-      return { subcategoriesCreated, usersCreated, stores, productsCreated };
+      return {
+        subcategoriesCreated,
+        usersCreated,
+        stores,
+        productsCreated,
+        corrected,
+      };
     },
     { maxWait: 30_000, timeout: 30_000 },
   );
@@ -155,19 +159,80 @@ async function seedSubcategories(tx: Tx, parentId: number): Promise<number> {
   return created;
 }
 
-// A product is recognized by its store and name; an existing one is left as is.
+// A store is recognized by its owner and name. "corrected" counts the old values
+// (name, category) replaced in it.
+async function findOrCreateStore(
+  tx: Tx,
+  userId: number,
+  demo: DemoStore,
+): Promise<{ id: number; created: boolean; corrected: number }> {
+  const find = (name: string) =>
+    tx.store.findFirst({
+      where: { userId, name },
+      orderBy: { id: 'asc' },
+      select: { id: true, name: true, category: { select: { slug: true } } },
+    });
+  const categoryId = async (slug: string) =>
+    (
+      await tx.category.findUniqueOrThrow({
+        where: { slug },
+        select: { id: true },
+      })
+    ).id;
+
+  const existing =
+    (await find(demo.name)) ??
+    (demo.previousName ? await find(demo.previousName) : null);
+  if (!existing) {
+    const store = await tx.store.create({
+      data: {
+        userId,
+        categoryId: await categoryId(demo.categorySlug),
+        name: demo.name,
+      },
+      select: { id: true },
+    });
+    return { id: store.id, created: true, corrected: 0 };
+  }
+
+  const data: Prisma.StoreUncheckedUpdateInput = {};
+  if (existing.name !== demo.name) data.name = demo.name;
+  if (existing.category.slug === demo.previousCategorySlug) {
+    data.categoryId = await categoryId(demo.categorySlug);
+  }
+  const corrected = Object.keys(data).length;
+  if (corrected > 0) {
+    await tx.store.update({ where: { id: existing.id }, data });
+  }
+  return { id: existing.id, created: false, corrected };
+}
+
+// A product is recognized by its store and name; an existing one keeps its data.
+// One still in the store an earlier version used is moved to the right one.
 async function seedProducts(
   tx: Tx,
   storeIds: Map<string, number>,
-): Promise<number> {
+): Promise<{ created: number; moved: number }> {
   let created = 0;
+  let moved = 0;
   for (const product of DEMO_PRODUCTS) {
     const storeId = storeIds.get(product.storeKey)!;
-    const existing = await tx.product.findFirst({
-      where: { storeId, name: product.name },
-      select: { id: true },
-    });
-    if (existing) continue;
+    const find = (store: number) =>
+      tx.product.findFirst({
+        where: { storeId: store, name: product.name },
+        orderBy: { id: 'asc' },
+        select: { id: true },
+      });
+    if (await find(storeId)) continue;
+
+    if (product.previousStoreKey) {
+      const old = await find(storeIds.get(product.previousStoreKey)!);
+      if (old) {
+        await tx.product.update({ where: { id: old.id }, data: { storeId } });
+        moved += 1;
+        continue;
+      }
+    }
 
     const category = await tx.category.findUniqueOrThrow({
       where: { slug: product.categorySlug },
@@ -185,7 +250,7 @@ async function seedProducts(
     });
     created += 1;
   }
-  return created;
+  return { created, moved };
 }
 
 // An account is reused only when both its e-mail and username match. A partial
