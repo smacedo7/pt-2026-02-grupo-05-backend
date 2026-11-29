@@ -1,5 +1,7 @@
 import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DEMO_ASSETS_DIR, DEMO_ASSETS_PATH } from './demo-assets/demo-assets';
 
 export const DEFAULT_PORT = 3001;
 export const FRONTEND_ORIGIN = 'http://localhost:3000';
@@ -11,6 +13,14 @@ export function setupApp(app: INestApplication): void {
     origin: FRONTEND_ORIGIN,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
+  // Read-only files of the demonstration data (GET and HEAD); no listing.
+  (app as NestExpressApplication).useStaticAssets(DEMO_ASSETS_DIR, {
+    prefix: `${DEMO_ASSETS_PATH}/`,
+    index: false,
+    redirect: false,
+    maxAge: '1d',
   });
 
   const document = SwaggerModule.createDocument(

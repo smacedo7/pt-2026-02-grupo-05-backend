@@ -1,4 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
+import { DEFAULT_PORT } from '../../src/app.setup';
+import { demoAssetUrl, publicApiUrl } from '../../src/demo-assets/demo-assets';
 import {
   PASSWORD_MAX_BYTES,
   PasswordService,
@@ -8,19 +10,30 @@ import {
   DEMO_PRODUCTS,
   DEMO_STORES,
   DEMO_SUBCATEGORIES,
+  DemoStore,
+  demoStoreLogo,
 } from './data';
 
 // Same minimum as the registration route.
 const PASSWORD_MIN_LENGTH = 8;
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
-export type DemoOptions = { password: string };
+export type DemoOptions = {
+  password: string;
+  // Base of the image URLs: see publicApiUrl.
+  publicApiUrl: string;
+};
 
 export type DemoSummary = {
   subcategoriesCreated: number;
   usersCreated: number;
   stores: { id: number; name: string; created: boolean }[];
   productsCreated: number;
+  // Records of earlier versions brought in line with the Figma.
+  corrected: number;
+  // Image URLs written: new ones and ones moved to another API address.
+  logosWritten: number;
+  imagesWritten: number;
 };
 
 type Tx = Prisma.TransactionClient;
@@ -48,7 +61,7 @@ export function readDemoOptions(
       `SEED_DEMO needs SEED_DEMO_PASSWORD with at least ${PASSWORD_MIN_LENGTH} characters and at most ${PASSWORD_MAX_BYTES} bytes`,
     );
   }
-  return { password };
+  return { password, publicApiUrl: publicApiUrl(env, DEFAULT_PORT) };
 }
 
 // Demonstration accounts must never reach a shared database. A tunnel that
@@ -72,12 +85,14 @@ function assertLocalDatabase(databaseUrl: string | undefined): void {
   }
 }
 
-// Creates only what is missing and never updates or deletes. Everything runs in
-// one transaction: on any conflict, no demonstration data is written.
-// The official categories must already exist.
+// Creates what is missing and never deletes. The only updates are on demo
+// records: values an earlier version wrote against the Figma, an empty logo, and
+// URLs of demo files when the API address changes. Everything runs in one
+// transaction: on any conflict, no demonstration data is written. The official
+// categories must already exist.
 export async function seedDemo(
   prisma: PrismaClient,
-  { password }: DemoOptions,
+  { password, publicApiUrl: baseUrl }: DemoOptions,
 ): Promise<DemoSummary> {
   const passwordHash = await new PasswordService().hash(password);
 
@@ -100,37 +115,43 @@ export async function seedDemo(
       const subcategoriesCreated = await seedSubcategories(tx, parent.id);
 
       let usersCreated = 0;
+      let corrected = 0;
+      let logosWritten = 0;
       const stores: DemoSummary['stores'] = [];
       const storeIds = new Map<string, number>();
-      for (const { key, name, categorySlug } of DEMO_STORES) {
-        const owner = await findOrCreateOwner(tx, key, name, passwordHash);
+      for (const demo of DEMO_STORES) {
+        const owner = await findOrCreateOwner(
+          tx,
+          demo.key,
+          demo.name,
+          passwordHash,
+        );
         if (owner.created) usersCreated += 1;
 
-        const existing = await tx.store.findFirst({
-          where: { userId: owner.id, name },
-          orderBy: { id: 'asc' },
-          select: { id: true },
-        });
-        let store = existing;
-        if (!store) {
-          const category = await tx.category.findUniqueOrThrow({
-            where: { slug: categorySlug },
-            select: { id: true },
-          });
-          store = await tx.store.create({
-            data: { userId: owner.id, categoryId: category.id, name },
-            select: { id: true },
-          });
-        }
-        stores.push({ id: store.id, name, created: existing === null });
-        storeIds.set(key, store.id);
+        const store = await findOrCreateStore(tx, owner.id, demo);
+        corrected += store.corrected;
+        const logo = demoStoreLogo(demo.key);
+        if (await writeLogo(tx, store.id, logo, baseUrl)) logosWritten += 1;
+        stores.push({ id: store.id, name: demo.name, created: store.created });
+        storeIds.set(demo.key, store.id);
       }
 
-      const productsCreated = await seedProducts(tx, storeIds);
+      const products = await seedProducts(tx, storeIds);
+      corrected += products.moved;
+      const productsCreated = products.created;
+      const imagesWritten = await seedImages(tx, storeIds, baseUrl);
 
-      return { subcategoriesCreated, usersCreated, stores, productsCreated };
+      return {
+        subcategoriesCreated,
+        usersCreated,
+        stores,
+        productsCreated,
+        corrected,
+        logosWritten,
+        imagesWritten,
+      };
     },
-    { maxWait: 30_000, timeout: 30_000 },
+    { maxWait: 30_000, timeout: 60_000 },
   );
 }
 
@@ -155,19 +176,80 @@ async function seedSubcategories(tx: Tx, parentId: number): Promise<number> {
   return created;
 }
 
-// A product is recognized by its store and name; an existing one is left as is.
+// A store is recognized by its owner and name. "corrected" counts the old values
+// (name, category) replaced in it.
+async function findOrCreateStore(
+  tx: Tx,
+  userId: number,
+  demo: DemoStore,
+): Promise<{ id: number; created: boolean; corrected: number }> {
+  const find = (name: string) =>
+    tx.store.findFirst({
+      where: { userId, name },
+      orderBy: { id: 'asc' },
+      select: { id: true, name: true, category: { select: { slug: true } } },
+    });
+  const categoryId = async (slug: string) =>
+    (
+      await tx.category.findUniqueOrThrow({
+        where: { slug },
+        select: { id: true },
+      })
+    ).id;
+
+  const existing =
+    (await find(demo.name)) ??
+    (demo.previousName ? await find(demo.previousName) : null);
+  if (!existing) {
+    const store = await tx.store.create({
+      data: {
+        userId,
+        categoryId: await categoryId(demo.categorySlug),
+        name: demo.name,
+      },
+      select: { id: true },
+    });
+    return { id: store.id, created: true, corrected: 0 };
+  }
+
+  const data: Prisma.StoreUncheckedUpdateInput = {};
+  if (existing.name !== demo.name) data.name = demo.name;
+  if (existing.category.slug === demo.previousCategorySlug) {
+    data.categoryId = await categoryId(demo.categorySlug);
+  }
+  const corrected = Object.keys(data).length;
+  if (corrected > 0) {
+    await tx.store.update({ where: { id: existing.id }, data });
+  }
+  return { id: existing.id, created: false, corrected };
+}
+
+// A product is recognized by its store and name; an existing one keeps its data.
+// One still in the store an earlier version used is moved to the right one.
 async function seedProducts(
   tx: Tx,
   storeIds: Map<string, number>,
-): Promise<number> {
+): Promise<{ created: number; moved: number }> {
   let created = 0;
+  let moved = 0;
   for (const product of DEMO_PRODUCTS) {
     const storeId = storeIds.get(product.storeKey)!;
-    const existing = await tx.product.findFirst({
-      where: { storeId, name: product.name },
-      select: { id: true },
-    });
-    if (existing) continue;
+    const find = (store: number) =>
+      tx.product.findFirst({
+        where: { storeId: store, name: product.name },
+        orderBy: { id: 'asc' },
+        select: { id: true },
+      });
+    if (await find(storeId)) continue;
+
+    if (product.previousStoreKey) {
+      const old = await find(storeIds.get(product.previousStoreKey)!);
+      if (old) {
+        await tx.product.update({ where: { id: old.id }, data: { storeId } });
+        moved += 1;
+        continue;
+      }
+    }
 
     const category = await tx.category.findUniqueOrThrow({
       where: { slug: product.categorySlug },
@@ -185,7 +267,67 @@ async function seedProducts(
     });
     created += 1;
   }
-  return created;
+  return { created, moved };
+}
+
+// Whether a stored URL points to this demo file, on whatever API address.
+function isDemoFile(url: string, file: string): boolean {
+  return url.endsWith(demoAssetUrl('', file));
+}
+
+// Fills an empty logo and follows a change of API address. A logo chosen by
+// someone else is left as is.
+async function writeLogo(
+  tx: Tx,
+  storeId: number,
+  file: string,
+  baseUrl: string,
+): Promise<boolean> {
+  const url = demoAssetUrl(baseUrl, file);
+  const { logoUrl } = await tx.store.findUniqueOrThrow({
+    where: { id: storeId },
+    select: { logoUrl: true },
+  });
+  if (logoUrl === url || (logoUrl && !isDemoFile(logoUrl, file))) return false;
+  await tx.store.update({ where: { id: storeId }, data: { logoUrl: url } });
+  return true;
+}
+
+// Gives each demo product without any image its demo image, and follows a change
+// of API address. Products with images of their own are left as they are.
+async function seedImages(
+  tx: Tx,
+  storeIds: Map<string, number>,
+  baseUrl: string,
+): Promise<number> {
+  let written = 0;
+  for (const { storeKey, name, image } of DEMO_PRODUCTS) {
+    const product = await tx.product.findFirst({
+      where: { storeId: storeIds.get(storeKey)!, name },
+      orderBy: { id: 'asc' },
+      select: { id: true, images: { select: { id: true, imageUrl: true } } },
+    });
+    if (!product) continue;
+    const url = demoAssetUrl(baseUrl, image);
+    if (product.images.length === 0) {
+      await tx.productImage.create({
+        data: { productId: product.id, imageUrl: url, sortOrder: 0 },
+      });
+      written += 1;
+      continue;
+    }
+    for (const current of product.images) {
+      if (current.imageUrl === url || !isDemoFile(current.imageUrl, image)) {
+        continue;
+      }
+      await tx.productImage.update({
+        where: { id: current.id },
+        data: { imageUrl: url },
+      });
+      written += 1;
+    }
+  }
+  return written;
 }
 
 // An account is reused only when both its e-mail and username match. A partial

@@ -20,6 +20,10 @@ async function main(): Promise<void> {
       console.log(
         `Demo: ${summary.subcategoriesCreated} subcategories, ${summary.usersCreated} accounts and ${summary.productsCreated} products created.`,
       );
+      console.log(`Demo: ${summary.corrected} old values corrected.`);
+      console.log(
+        `Demo: ${summary.logosWritten} logo and ${summary.imagesWritten} product image URLs written, based on ${demo.publicApiUrl}.`,
+      );
       for (const { id, name, created: isNew } of summary.stores) {
         console.log(
           `Demo store ${id}: ${name} (${isNew ? 'created' : 'already present'}).`,

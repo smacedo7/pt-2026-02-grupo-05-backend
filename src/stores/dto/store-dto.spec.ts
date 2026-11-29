@@ -109,6 +109,13 @@ describe('UpdateStoreDto', () => {
     expect(await messagesFor(UpdateStoreDto, { name: 'Nova' })).toEqual([]);
   });
 
+  it('accepts an image served by the API on localhost, with its port', async () => {
+    for (const field of urlFields) {
+      const url = 'http://localhost:3001/demo-assets/lojas/cjr.png';
+      expect(await messagesFor(UpdateStoreDto, { [field]: url })).toEqual([]);
+    }
+  });
+
   it('accepts null to clear the optional fields', async () => {
     for (const field of ['description', ...urlFields]) {
       expect(await messagesFor(UpdateStoreDto, { [field]: null })).toEqual([]);

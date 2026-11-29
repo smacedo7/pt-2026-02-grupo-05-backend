@@ -82,6 +82,10 @@ PORT=4000 npm run start:dev
 $env:PORT=4000; npm run start:dev
 ```
 
+### Endereço público e arquivos de demonstração
+
+`GET /demo-assets/...` entrega, sem autenticação e só para leitura, as imagens da [demonstração](#dados-de-demonstração-opcionais). `PUBLIC_API_URL` informa o endereço pelo qual os navegadores alcançam a API; é usada pela seed para montar as URLs.
+
 ### CORS
 
 O navegador só pode chamar a API a partir de `http://localhost:3000`, com os métodos `GET`, `POST`, `PATCH`, `DELETE` e os cabeçalhos `Content-Type` e `Authorization`. A configuração fica em `src/app.setup.ts`; outras origens não são liberadas. Se o frontend rodar em outro endereço, ajuste `FRONTEND_ORIGIN` nesse arquivo.
@@ -108,12 +112,15 @@ prisma/
   schema.prisma        models do banco
   migrations/          histórico de migrações (versionado)
   seed.ts              dados iniciais (npx prisma db seed)
+  demo/                dados de demonstração
+demo-assets/           imagens da demonstração, servidas em /demo-assets
 src/
   prisma/              PrismaService, disponível em todos os módulos
   password/            PasswordService: hash e verificação de senha
   auth/                login, emissão do token e JwtAuthGuard
   users/               cadastro e operações do próprio perfil
-  app.setup.ts         porta padrão, CORS e Swagger
+  app.setup.ts         porta padrão, CORS, arquivos de demonstração e Swagger
+  demo-assets/         caminho e URL pública das imagens de demonstração
   api-errors.ts        formatos de erro usados na documentação
 test/                  testes e2e
 ```
@@ -250,13 +257,15 @@ A lista fica em `src/categories/official-categories.ts`. A seed usa o banco de `
 
 #### Dados de demonstração (opcionais)
 
-Além das categorias oficiais, a seed pode criar um conjunto de demonstração para a apresentação, montado a partir do Figma do time. Não é um requisito do produto, e **nem tudo nele é informação do Figma**: veja a coluna "Vínculo com a loja" e as limitações abaixo.
+Além das categorias oficiais, a seed pode criar um conjunto de demonstração para a apresentação, montado a partir do Figma do time e completado com dados complementares. Não é um requisito do produto, e **nem tudo nele é informação do Figma**: veja a coluna "Origem".
 
 No `.env` local:
 
 ```bash
 SEED_DEMO="true"
 SEED_DEMO_PASSWORD="<senha local com 8 caracteres ou mais>"
+# Opcional: endereço público da API, base das URLs das imagens.
+# PUBLIC_API_URL="http://localhost:3001"
 ```
 
 Depois aplique as migrações pendentes e rode a seed:
@@ -266,111 +275,146 @@ npx prisma migrate deploy
 npx prisma db seed
 ```
 
-A saída informa o id de cada loja (a página fica em `/lojas/<id>` no frontend). Para entrar com uma conta de demonstração, use o e-mail dela e a senha definida em `SEED_DEMO_PASSWORD`.
+A saída informa o id de cada loja (a página fica em `/lojas/<id>` no frontend) e a base usada nas imagens. Para entrar com uma conta de demonstração, use o e-mail dela e a senha definida em `SEED_DEMO_PASSWORD`.
 
-Em um banco vazio, a execução resulta em 13 categorias (as 8 oficiais e 5 subcategorias de Eletrônicos: `celulares`, `notebooks`, `tvs`, `acessorios` e `outros`), 15 contas, 15 lojas e 36 produtos. Não cria imagens, logos, avaliações nem comentários.
+Em um banco vazio, a execução resulta em 13 categorias (as 8 oficiais e 5 subcategorias de Eletrônicos: `celulares`, `notebooks`, `tvs`, `acessorios` e `outros`), 19 contas, 19 lojas com logo e 61 produtos, cada um com uma imagem. Não cria banners, selos, avaliações nem comentários.
 
 **Regra de estoque da demonstração:** o Figma mostra apenas "disponível" ou "indisponível". Produto disponível recebe estoque **10**; indisponível recebe **0**.
 
+##### Imagens
+
+Os arquivos ficam versionados em [`demo-assets/`](demo-assets/CREDITOS.md) (origem, autores e licenças em `CREDITOS.md`) e a API só os lê, em `GET /demo-assets/...`: não há upload. Funcionam logo após um clone e a seed, com a API no ar.
+
+O banco guarda a URL completa, montada pela seed:
+
+| Variáveis | Base das URLs |
+| --- | --- |
+| `PUBLIC_API_URL` definida | o valor dela, por exemplo `https://api.exemplo.com` (caminho de proxy é aceito) |
+| só `PORT` definida | `http://localhost:<PORT>` |
+| nenhuma | `http://localhost:3001` |
+
+Mudou a porta ou o endereço da API? Ajuste a variável e **rode a seed de novo**: ela atualiza as URLs de demonstração (as que terminam no caminho do próprio arquivo) e não toca em imagens escolhidas por alguém.
+
 ##### Lojas
 
-Nomes e categorias seguem a lista de lojas do Figma. As contas são fictícias e existem apenas para serem donas das lojas.
+Nomes e categorias seguem a lista de lojas do Figma. Bersay e Hobby não estão na lista: aparecem como selo nos cards de produtos, e a categoria delas é uma escolha da demonstração (a Hobby, de games, representa Jogos). Be Well e Poplr são as lojas do Figma usadas para Farmácia e Brinquedos. As contas são fictícias e existem apenas para serem donas das lojas.
 
 | Loja | Categoria | Conta proprietária | Produtos |
 | --- | --- | --- | --- |
-| CJR | Mercado | `demo.cjr@example.com` | 3 |
-| Maumar | Mercado | `demo.maumar@example.com` | 3 |
-| Mini Reno | Casa | `demo.mini-reno@example.com` | 0 |
-| Rare Beauty | Beleza | `demo.rare-beauty@example.com` | 5 |
-| The Cro Brew | Mercado | `demo.the-cro-brew@example.com` | 2 |
-| Amoca | Moda | `demo.amoca@example.com` | 0 |
+| CJR | Mercado | `demo.cjr@example.com` | 2 |
+| Maumar | Mercado | `demo.maumar@example.com` | 2 |
+| Mini Reno | Casa | `demo.mini-reno@example.com` | 3 |
+| Rare Beauty | Beleza | `demo.rare-beauty@example.com` | 9 |
+| The Croc Brew | Mercado | `demo.the-cro-brew@example.com` | 0 |
+| Amoca | Moda | `demo.amoca@example.com` | 2 |
 | Creamy Skincare | Beleza | `demo.creamy-skincare@example.com` | 4 |
-| SneakerStore | Moda | `demo.sneakerstore@example.com` | 0 |
-| d’carts & baskets | Mercado | `demo.dcarts-baskets@example.com` | 2 |
-| Repiit | Eletrônicos | `demo.repiit@example.com` | 3 |
-| Fluffy House | Casa | `demo.fluffy-house@example.com` | 0 |
-| Melina Couture | Moda | `demo.melina-couture@example.com` | 0 |
-| Electree | Eletrônicos | `demo.electree@example.com` | 10 |
-| Roots | Beleza | `demo.roots@example.com` | 4 |
-| Whiskers | Moda | `demo.whiskers@example.com` | 0 |
+| SneakerStore | Moda | `demo.sneakerstore@example.com` | 1 |
+| d’carts & baskets | Mercado | `demo.dcarts-baskets@example.com` | 6 |
+| Repiit | Eletrônicos | `demo.repiit@example.com` | 5 |
+| Fluffy House | Casa | `demo.fluffy-house@example.com` | 2 |
+| Melina Couture | Moda | `demo.melina-couture@example.com` | 2 |
+| Electree | Eletrônicos | `demo.electree@example.com` | 0 |
+| Roots | Beleza | `demo.roots@example.com` | 0 |
+| Whiskers | Mercado | `demo.whiskers@example.com` | 0 |
+| Bersay | Eletrônicos | `demo.bersay@example.com` | 4 |
+| Hobby | Jogos | `demo.hobby@example.com` | 9 |
+| Be Well | Farmácia | `demo.be-well@example.com` | 5 |
+| Poplr | Brinquedos | `demo.poplr@example.com` | 5 |
+
+The Croc Brew, Electree, Roots e Whiskers ficam sem produtos: os cards do Figma atribuem os produtos delas a outras lojas, ou não mostram nenhum.
 
 ##### Produtos
 
-Nomes, preços e disponibilidade vêm da lista de produtos legíveis do Figma. Em 33 dos 36 produtos a loja não foi identificada: o vínculo é uma **associação de demonstração** com uma loja da mesma categoria, **não uma informação confirmada pelo Figma**.
+Moda, Casa, Farmácia, Jogos e Brinquedos não têm produtos no Figma: os 5 de cada são **dado complementar** (nomes, preços, disponibilidade e loja escolhidos para a demonstração). Nas outras categorias, nomes, preços e disponibilidade vêm do Figma. Em 28 produtos a loja foi lida no selo do card; em 8 de Beleza nenhum card mostra loja, e o vínculo é uma **associação de demonstração**, não uma informação do Figma.
 
-| Produto | Preço (R$) | Estoque | Categoria | Loja | Vínculo com a loja |
-| --- | --- | --- | --- | --- | --- |
-| Computador Lenovo | 3899,99 | 10 | Eletrônicos > Notebooks | Repiit | Logo no card do Figma |
-| Computador Samsung | 8549,99 | 0 | Eletrônicos > Notebooks | Repiit | Logo no card do Figma |
-| Smart TV Philips | 1229,00 | 10 | Eletrônicos > TVs | Repiit | Logo no card do Figma |
-| iPhone 15 | 4769,10 | 10 | Eletrônicos | Electree | Associação de demonstração |
-| Xbox Series X | 3599,99 | 10 | Eletrônicos | Electree | Associação de demonstração |
-| Macbook Air | 15899,99 | 10 | Eletrônicos | Electree | Associação de demonstração |
-| iPhone 16 | 4598,99 | 0 | Eletrônicos | Electree | Associação de demonstração |
-| S25 Ultra | 5769,10 | 10 | Eletrônicos | Electree | Associação de demonstração |
-| iPad | 7859,00 | 10 | Eletrônicos | Electree | Associação de demonstração |
-| Headset Gamer | 899,99 | 0 | Eletrônicos | Electree | Associação de demonstração |
-| Nintendo Switch 2 | 4799,99 | 0 | Eletrônicos | Electree | Associação de demonstração |
-| JBL | 1399,00 | 10 | Eletrônicos | Electree | Associação de demonstração |
-| Xbox Series S | 1499,99 | 10 | Eletrônicos | Electree | Associação de demonstração |
-| Lápis Labial | 139,90 | 10 | Beleza | Rare Beauty | Associação de demonstração |
-| Contorno | 289,90 | 10 | Beleza | Creamy Skincare | Associação de demonstração |
-| Iluminador | 249,90 | 10 | Beleza | Roots | Associação de demonstração |
-| Primer | 139,00 | 10 | Beleza | Rare Beauty | Associação de demonstração |
-| Máscara de Cílios | 109,99 | 10 | Beleza | Creamy Skincare | Associação de demonstração |
-| Mini Blush | 99,99 | 0 | Beleza | Roots | Associação de demonstração |
-| Pó Compacto | 119,50 | 10 | Beleza | Creamy Skincare | Associação de demonstração |
-| Perfume Rare | 599,90 | 10 | Beleza | Rare Beauty | Associação de demonstração |
-| Bronzer | 254,99 | 10 | Beleza | Roots | Associação de demonstração |
-| Bruma Facial | 149,00 | 0 | Beleza | Rare Beauty | Associação de demonstração |
-| Batom | 179,00 | 10 | Beleza | Creamy Skincare | Associação de demonstração |
-| Blush | 199,99 | 0 | Beleza | Roots | Associação de demonstração |
-| Gel Perfumado | 179,99 | 10 | Beleza | Rare Beauty | Associação de demonstração |
-| Brownie Meio Amargo | 4,70 | 10 | Mercado | CJR | Associação de demonstração |
-| Brownie Tradicional | 3,80 | 0 | Mercado | Maumar | Associação de demonstração |
-| Nozes (preço por kg) | 29,99 | 10 | Mercado | The Cro Brew | Associação de demonstração |
-| Banana (preço por kg) | 3,99 | 10 | Mercado | d’carts & baskets | Associação de demonstração |
-| Limão Siciliano (preço por kg) | 17,99 | 0 | Mercado | CJR | Associação de demonstração |
-| Leite | 4,99 | 10 | Mercado | Maumar | Associação de demonstração |
-| Manteiga | 23,99 | 10 | Mercado | The Cro Brew | Associação de demonstração |
-| Leite Condensado | 7,99 | 10 | Mercado | d’carts & baskets | Associação de demonstração |
-| Coca-Cola | 3,99 | 10 | Mercado | CJR | Associação de demonstração |
-| Farinha de Trigo | 6,99 | 10 | Mercado | Maumar | Associação de demonstração |
+| Categoria | Produto | Preço (R$) | Estoque | Loja | Imagem | Origem |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mercado | Brownie Meio Amargo | 4,70 | 10 | CJR | `brownie-meio-amargo.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Brownie Tradicional | 3,80 | 0 | CJR | `brownie-tradicional.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Nozes (preço por kg) | 29,99 | 10 | d’carts & baskets | `nozes.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Banana (preço por kg) | 3,99 | 10 | Maumar | `banana.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Limão Siciliano (preço por kg) | 17,99 | 0 | Maumar | `limao-siciliano.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Leite | 4,99 | 10 | d’carts & baskets | `leite.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Manteiga | 23,99 | 10 | d’carts & baskets | `manteiga.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Leite Condensado | 7,99 | 10 | d’carts & baskets | `leite-condensado.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Coca-Cola | 3,99 | 10 | d’carts & baskets | `coca-cola.jpg` | Figma (produto, foto e selo da loja) |
+| Mercado | Farinha de Trigo | 6,99 | 10 | d’carts & baskets | `farinha-de-trigo.jpg` | Figma (produto, foto e selo da loja) |
+| Farmácia | Termômetro Digital | 34,90 | 10 | Be Well | `termometro-digital.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Farmácia | Curativos Adesivos | 8,99 | 10 | Be Well | `curativos-adesivos.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Farmácia | Álcool em Gel | 12,50 | 10 | Be Well | `alcool-em-gel.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Farmácia | Escova de Dentes | 9,90 | 0 | Be Well | `escova-de-dentes.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Farmácia | Protetor Solar | 49,90 | 10 | Be Well | `protetor-solar.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Beleza | Lápis Labial | 139,90 | 10 | Rare Beauty | `lapis-labial.jpg` | Figma (produto e foto); loja: dado complementar |
+| Beleza | Contorno | 289,90 | 10 | Creamy Skincare | `contorno.jpg` | Figma (produto e foto); loja: dado complementar |
+| Beleza | Iluminador | 249,90 | 10 | Rare Beauty | `iluminador.jpg` | Figma (produto, foto e selo da loja) |
+| Beleza | Primer | 139,00 | 10 | Rare Beauty | `primer.jpg` | Figma (produto e foto); loja: dado complementar |
+| Beleza | Máscara de Cílios | 109,99 | 10 | Creamy Skincare | `mascara-de-cilios.jpg` | Figma (produto e foto); loja: dado complementar |
+| Beleza | Mini Blush | 99,99 | 0 | Rare Beauty | `mini-blush.jpg` | Figma (produto, foto e selo da loja) |
+| Beleza | Pó Compacto | 119,50 | 10 | Creamy Skincare | `po-compacto.jpg` | Figma (produto e foto); loja: dado complementar |
+| Beleza | Perfume Rare | 599,90 | 10 | Rare Beauty | `perfume-rare.jpg` | Figma (produto, foto e selo da loja) |
+| Beleza | Bronzer | 254,99 | 10 | Rare Beauty | `bronzer.jpg` | Figma (produto, foto e selo da loja) |
+| Beleza | Bruma Facial | 149,00 | 0 | Rare Beauty | `bruma-facial.jpg` | Figma (produto e foto); loja: dado complementar |
+| Beleza | Batom | 179,00 | 10 | Creamy Skincare | `batom.jpg` | Figma (produto e foto); loja: dado complementar |
+| Beleza | Blush | 199,99 | 0 | Rare Beauty | `blush.jpg` | Figma (produto, foto e selo da loja) |
+| Beleza | Gel Perfumado | 179,99 | 10 | Rare Beauty | `gel-perfumado.jpg` | Figma (produto e foto); loja: dado complementar |
+| Moda | Camiseta Básica | 49,90 | 10 | Amoca | `camiseta-basica.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Moda | Calça Jeans | 129,90 | 10 | Amoca | `calca-jeans.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Moda | Tênis Casual | 249,90 | 10 | SneakerStore | `tenis-casual.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Moda | Bolsa de Couro | 189,90 | 0 | Melina Couture | `bolsa-de-couro.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Moda | Óculos de Sol | 99,90 | 10 | Melina Couture | `oculos-de-sol.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Eletrônicos > Notebooks | Computador Lenovo | 3899,99 | 10 | Repiit | `computador-lenovo.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos > Notebooks | Computador Samsung | 8549,99 | 0 | Repiit | `computador-samsung.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos > TVs | Smart TV Philips | 1229,00 | 10 | Repiit | `smart-tv-philips.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | iPhone 15 | 4769,10 | 10 | Bersay | `iphone-15.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | Xbox Series X | 3599,99 | 10 | Hobby | `xbox-series-x.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | Macbook Air | 15899,99 | 10 | Repiit | `macbook-air.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | iPhone 16 | 4598,99 | 0 | Bersay | `iphone-16.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | S25 Ultra | 5769,10 | 10 | Bersay | `s25-ultra.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | iPad | 7859,00 | 10 | Bersay | `ipad.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | Headset Gamer | 899,99 | 0 | Hobby | `headset-gamer.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | Nintendo Switch 2 | 4799,99 | 0 | Hobby | `nintendo-switch-2.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | JBL | 1399,00 | 10 | Repiit | `jbl.jpg` | Figma (produto, foto e selo da loja) |
+| Eletrônicos | Xbox Series S | 1499,99 | 10 | Hobby | `xbox-series-s.jpg` | Figma (produto, foto e selo da loja) |
+| Jogos | Xadrez | 89,90 | 10 | Hobby | `xadrez.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Jogos | Baralho | 14,90 | 10 | Hobby | `baralho.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Jogos | Dominó | 29,90 | 10 | Hobby | `domino.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Jogos | Dados | 9,90 | 10 | Hobby | `dados.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Jogos | Controle sem Fio | 249,90 | 0 | Hobby | `controle-sem-fio.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Brinquedos | Urso de Pelúcia | 79,90 | 10 | Poplr | `urso-de-pelucia.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Brinquedos | Blocos de Montar | 99,90 | 10 | Poplr | `blocos-de-montar.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Brinquedos | Pião | 14,90 | 10 | Poplr | `piao.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Brinquedos | Carrinho de Brinquedo | 34,90 | 0 | Poplr | `carrinho-de-brinquedo.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Brinquedos | Cubo Mágico | 24,90 | 10 | Poplr | `cubo-magico.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Casa | Luminária de Mesa | 89,90 | 10 | Mini Reno | `luminaria-de-mesa.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Casa | Vaso de Planta | 39,90 | 10 | Mini Reno | `vaso-de-planta.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Casa | Caneca de Cerâmica | 29,90 | 10 | Mini Reno | `caneca-de-ceramica.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Casa | Almofada Decorativa | 59,90 | 10 | Fluffy House | `almofada-decorativa.jpg` | Dado complementar (foto do Wikimedia Commons) |
+| Casa | Jogo de Toalhas | 79,90 | 0 | Fluffy House | `jogo-de-toalhas.jpg` | Dado complementar (foto do Wikimedia Commons) |
 
 ##### Proteções e comportamento
 
 - Sem `SEED_DEMO="true"` (exatamente esse valor), a seed cria apenas as categorias oficiais.
-- É recusada, sem gravar nada, com `NODE_ENV="production"`, com banco fora de `localhost` ou sem senha válida. A checagem de host não detecta um túnel que exponha um servidor remoto em `localhost`.
-- Pode ser repetida: só cria o que falta e não altera nem apaga registros. Lojas são reconhecidas por conta e nome, e produtos por loja e nome; renomear um deles, ou mudar sua loja na lista, faz a próxima execução criar outro. Trocar a senha na variável não muda contas já criadas.
-- Lojas e produtos semeados são registros comuns: a conta proprietária os edita e exclui pela API. Uma nova execução recria o que foi excluído e mantém o que foi editado (exceto o nome, como descrito acima). Excluir uma loja exclui os produtos dela.
+- É recusada, sem gravar nada, com `NODE_ENV="production"`, com banco fora de `localhost`, sem senha válida ou com `PUBLIC_API_URL` inválida. A checagem de host não detecta um túnel que exponha um servidor remoto em `localhost`. **Para um deploy, semear a demonstração exige rever essa proteção**; as URLs já saem da variável.
+- Pode ser repetida e nunca apaga registros: cria o que falta. Só atualiza registros de demonstração nestes casos: logo vazia; URL de arquivo de demonstração quando o endereço da API muda; e valores que versões anteriores da seed gravaram contra o Figma (nome "The Cro Brew", Whiskers em Moda e produtos em outra loja). Um produto que já tenha imagens não recebe outra.
+- Lojas são reconhecidas por conta e nome, e produtos por loja e nome; renomear um deles faz a próxima execução criar outro. Trocar a senha na variável não muda contas já criadas.
+- Lojas e produtos semeados são registros comuns: a conta proprietária os edita e exclui pela API. Uma nova execução recria o que foi excluído e mantém o que foi editado. Excluir uma loja exclui os produtos dela.
 - Se uma conta existente usar só o e-mail ou só o nome de usuário de demonstração, ou se um dos slugs de subcategoria já existir fora de Eletrônicos, nada de demonstração é gravado (as categorias oficiais permanecem).
 
 ##### Pendências
 
-Itens do inventário do Figma que **não** são cadastrados, porque não constam da lista de produtos com preço e disponibilidade legíveis:
+Itens do inventário do Figma que **não** são cadastrados, porque as categorias deles já têm cinco ou mais produtos:
 
 - **Mercado:** Red Bull.
 - **Eletrônicos:** Computador Lenovo (segundo card), Apple Watch, Cabo USB, Micro SD, iPhone 4, PlayStation 5, Galaxy Z Fold, Nintendo 3DS, Galaxy A06, Monitor (dois cards), Teclado e Mouse, Mouse, Smart TV Neo, Soundbar, Vitrola e Smart TV.
 - **Beleza:** segundos cards de Contorno, Primer e Blush; dois outros cards de Gel Perfumado; Batom Líquido, Caneta de Maquiagem, Gel de Banho, Mist Perfumado, Gel para S., Sombras, Pó, Sombra Líquida, Creme para Mão e Delineador.
 
-Cards com rótulo inconsistente no próprio Figma, que precisam de revisão: "Comp. Samsung" com foto de batom, "iPhone 16" com foto de cosmético, "Comp. Lenovo" com foto de fones e "iPhone 15" com foto de relógio. Os produtos de mesmo nome cadastrados acima usam apenas o preço e a disponibilidade da lista de produtos legíveis.
+Cards com rótulo inconsistente no próprio Figma, que precisam de revisão: "Comp. Samsung" com foto de batom, "iPhone 16" com foto de cosmético, "Comp. Lenovo" com foto de fones e "iPhone 15" com foto de relógio. Os produtos de mesmo nome cadastrados acima usam o preço, a disponibilidade e a foto dos cards coerentes.
 
 ##### Limitações
 
-- As lojas de Casa e Moda ficam sem produtos, e Farmácia, Jogos e Brinquedos não têm lojas nem produtos.
-- O iPhone 15 e o Xbox Series X aparecem, num frame de categoria, com logos de lojas que não estão na lista; por isso o vínculo deles é de demonstração.
-- As subcategorias dos três produtos da Repiit foram deduzidas pelo tipo do produto. Os demais ficam direto na categoria raiz, e os filtros Celulares, Acessórios e Outros ficam vazios.
+- As subcategorias dos três primeiros produtos da Repiit foram deduzidas pelo tipo do produto. Os demais ficam direto na categoria raiz, e os filtros Celulares, Acessórios e Outros ficam vazios.
 - A API não tem unidade de medida: o preço por quilo é registrado só na descrição, e as telas que não mostram a descrição não indicam "/kg".
-- O repositório não tem arquivos de logos nem de imagens de produtos, e a API não faz upload. Nenhuma URL foi inventada ou baixada de terceiros: os campos ficam vazios.
-
-##### Exibição no frontend
-
-Situação conferida em 26/11/2026:
-
-- Na branch `dev` do frontend (`1d6982f`), a home consulta `/products?category=`, que a API recusa, e a página de categoria usa dados fixos. **Os produtos da seed não aparecem.**
-- Na branch `feature/integracao-produtos` (`e0ccf45`, ainda não integrada), a página de categoria inclui as subcategorias diretas. **A home não inclui subcategorias**: os três produtos da Repiit aparecem só na página de Eletrônicos. A home mostra até 5 produtos por categoria raiz.
-
-**Pendência:** enquanto a `dev` do frontend não consumir a API de produtos, ela não exibe os produtos da seed. A branch `feature/integracao-produtos` precisa de um pull request próprio no repositório do frontend; até 26/11/2026 nenhum havia sido aberto.
+- As imagens do Figma não têm licença de redistribuição (veja `demo-assets/CREDITOS.md`); o repositório é público.
 
 ### Produtos
 
@@ -418,7 +462,7 @@ curl -X POST http://localhost:3001/products/1/images \
 
 Cobre RF31 a RF35 (ver, cadastrar, excluir, editar e listar lojas; US23 a US26). A página visual da loja (RF30/US22) é do frontend: ela usa `GET /stores/:id` e `GET /products?storeId=<id>`.
 
-- **Campos:** `categoryId` (id existente) e `name` (até 255 caracteres, sem espaços nas pontas) são obrigatórios. `description` (até 5000 caracteres), `logoUrl`, `bannerUrl` e `stickerUrl` são opcionais e aceitam `null`. As três imagens são endereços `http`/`https` (até 255 caracteres, sem usuário e senha na URL); o envio de arquivos é outra tarefa. A resposta traz também `id`, `userId` (dono), `createdAt` e `updatedAt`; o detalhe traz ainda `category` (`id`, `name`, `slug`).
+- **Campos:** `categoryId` (id existente) e `name` (até 255 caracteres, sem espaços nas pontas) são obrigatórios. `description` (até 5000 caracteres), `logoUrl`, `bannerUrl` e `stickerUrl` são opcionais e aceitam `null`. As três imagens são endereços `http`/`https` (até 255 caracteres, sem usuário e senha na URL; `localhost` é aceito); o envio de arquivos é outra tarefa. A resposta traz também `id`, `userId` (dono), `createdAt` e `updatedAt`; o detalhe traz ainda `category` (`id`, `name`, `slug`).
 - **Dono:** é sempre a conta do token. `userId` no corpo responde `400`, tanto ao criar quanto ao editar, então não dá para criar loja em nome de outra conta nem transferir uma loja. Uma conta pode ter várias lojas, e nomes repetidos são permitidos.
 - **Autorização:** leituras são públicas. Criar exige token válido; editar e excluir exigem também que a conta seja dona da loja, caso contrário `403` (`STORE_NOT_OWNED`) e nada muda. Loja inexistente responde `404` (`STORE_NOT_FOUND`); categoria inexistente responde `400` (`CATEGORY_NOT_FOUND`). Conflitos de concorrência respondem `409` (`REFERENCE_CHANGED` ou `WRITE_CONFLICT`).
 - **Edição:** envie só os campos a mudar. `description`, `logoUrl`, `bannerUrl` e `stickerUrl` com `null` removem o valor; `name` e `categoryId` não aceitam `null`. Corpo vazio devolve o estado atual.
