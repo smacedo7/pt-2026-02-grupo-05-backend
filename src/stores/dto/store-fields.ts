@@ -51,6 +51,8 @@ export function IsImageUrl() {
       protocols: ['http', 'https'],
       require_protocol: true,
       disallow_auth: true,
+      // Hosts such as "localhost" are valid in development, as for product images.
+      require_tld: false,
     }),
     MaxCharacters(URL_MAX_LENGTH),
     NoControlCharacters(),
