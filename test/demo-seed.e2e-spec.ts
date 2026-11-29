@@ -2,13 +2,14 @@ import { execSync } from 'node:child_process';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { DEMO_PRODUCTS } from './../prisma/demo/data';
+import { DEMO_PRODUCTS, DEMO_STORES } from './../prisma/demo/data';
 import { readDemoOptions, seedDemo } from './../prisma/demo/seed-demo';
 import { seedOfficialCategories } from './../src/categories/official-categories';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { createTestApp, resetDatabase } from './create-test-app';
 
 const PASSWORD = 'senha-de-teste-local';
+const API_URL = 'http://localhost:3001';
 const LOCAL_URL = 'postgresql://someone@localhost:5432/any_test';
 
 // Name, price, available, store and category. Written out here, not imported,
@@ -63,7 +64,23 @@ describe('Demo seed options', () => {
     for (const SEED_DEMO of [undefined, '', 'false', '1', 'TRUE']) {
       expect(readDemoOptions({ ...asked, SEED_DEMO })).toBeNull();
     }
-    expect(readDemoOptions(asked)).toEqual({ password: PASSWORD });
+    expect(readDemoOptions(asked)).toEqual({
+      password: PASSWORD,
+      publicApiUrl: 'http://localhost:3001',
+    });
+  });
+
+  it('builds the image URLs from PUBLIC_API_URL or PORT', () => {
+    expect(readDemoOptions({ ...asked, PORT: '3003' })?.publicApiUrl).toBe(
+      'http://localhost:3003',
+    );
+    expect(
+      readDemoOptions({ ...asked, PUBLIC_API_URL: 'https://api.exemplo.com/' })
+        ?.publicApiUrl,
+    ).toBe('https://api.exemplo.com');
+    expect(() =>
+      readDemoOptions({ ...asked, PUBLIC_API_URL: 'api.exemplo.com' }),
+    ).toThrow('PUBLIC_API_URL');
   });
 
   it('is refused in production', () => {
@@ -99,18 +116,19 @@ describe('Demo seed (e2e)', () => {
   let prisma: PrismaService;
 
   const http = () => request(app.getHttpServer());
-  const run = () => seedDemo(prisma, { password: PASSWORD });
+  const run = (publicApiUrl = API_URL) =>
+    seedDemo(prisma, { password: PASSWORD, publicApiUrl });
 
   const snapshot = async () => ({
     categories: await prisma.category.findMany({ orderBy: { id: 'asc' } }),
     users: await prisma.user.findMany({ orderBy: { id: 'asc' } }),
     stores: await prisma.store.findMany({ orderBy: { id: 'asc' } }),
     products: await prisma.product.findMany({ orderBy: { id: 'asc' } }),
+    images: await prisma.productImage.findMany({ orderBy: { id: 'asc' } }),
   });
 
   // No filler rows: these tables stay empty.
   const expectNoExtras = async () => {
-    expect(await prisma.productImage.count()).toBe(0);
     expect(await prisma.storeRating.count()).toBe(0);
     expect(await prisma.productRating.count()).toBe(0);
     expect(await prisma.ratingComment.count()).toBe(0);
@@ -156,23 +174,108 @@ describe('Demo seed (e2e)', () => {
         store.logoUrl,
       ]),
     ).toEqual([
-      ['CJR', 'demo.cjr@example.com', 'mercado', null],
-      ['Maumar', 'demo.maumar@example.com', 'mercado', null],
-      ['Mini Reno', 'demo.mini-reno@example.com', 'casa', null],
-      ['Rare Beauty', 'demo.rare-beauty@example.com', 'beleza', null],
-      ['The Croc Brew', 'demo.the-cro-brew@example.com', 'mercado', null],
-      ['Amoca', 'demo.amoca@example.com', 'moda', null],
-      ['Creamy Skincare', 'demo.creamy-skincare@example.com', 'beleza', null],
-      ['SneakerStore', 'demo.sneakerstore@example.com', 'moda', null],
-      ['d’carts & baskets', 'demo.dcarts-baskets@example.com', 'mercado', null],
-      ['Repiit', 'demo.repiit@example.com', 'eletronicos', null],
-      ['Fluffy House', 'demo.fluffy-house@example.com', 'casa', null],
-      ['Melina Couture', 'demo.melina-couture@example.com', 'moda', null],
-      ['Electree', 'demo.electree@example.com', 'eletronicos', null],
-      ['Roots', 'demo.roots@example.com', 'beleza', null],
-      ['Whiskers', 'demo.whiskers@example.com', 'mercado', null],
-      ['Bersay', 'demo.bersay@example.com', 'eletronicos', null],
-      ['Hobby', 'demo.hobby@example.com', 'jogos', null],
+      [
+        'CJR',
+        'demo.cjr@example.com',
+        'mercado',
+        `${API_URL}/demo-assets/lojas/cjr.png`,
+      ],
+      [
+        'Maumar',
+        'demo.maumar@example.com',
+        'mercado',
+        `${API_URL}/demo-assets/lojas/maumar.png`,
+      ],
+      [
+        'Mini Reno',
+        'demo.mini-reno@example.com',
+        'casa',
+        `${API_URL}/demo-assets/lojas/mini-reno.png`,
+      ],
+      [
+        'Rare Beauty',
+        'demo.rare-beauty@example.com',
+        'beleza',
+        `${API_URL}/demo-assets/lojas/rare-beauty.png`,
+      ],
+      [
+        'The Croc Brew',
+        'demo.the-cro-brew@example.com',
+        'mercado',
+        `${API_URL}/demo-assets/lojas/the-cro-brew.png`,
+      ],
+      [
+        'Amoca',
+        'demo.amoca@example.com',
+        'moda',
+        `${API_URL}/demo-assets/lojas/amoca.png`,
+      ],
+      [
+        'Creamy Skincare',
+        'demo.creamy-skincare@example.com',
+        'beleza',
+        `${API_URL}/demo-assets/lojas/creamy-skincare.png`,
+      ],
+      [
+        'SneakerStore',
+        'demo.sneakerstore@example.com',
+        'moda',
+        `${API_URL}/demo-assets/lojas/sneakerstore.png`,
+      ],
+      [
+        'd’carts & baskets',
+        'demo.dcarts-baskets@example.com',
+        'mercado',
+        `${API_URL}/demo-assets/lojas/dcarts-baskets.png`,
+      ],
+      [
+        'Repiit',
+        'demo.repiit@example.com',
+        'eletronicos',
+        `${API_URL}/demo-assets/lojas/repiit.png`,
+      ],
+      [
+        'Fluffy House',
+        'demo.fluffy-house@example.com',
+        'casa',
+        `${API_URL}/demo-assets/lojas/fluffy-house.png`,
+      ],
+      [
+        'Melina Couture',
+        'demo.melina-couture@example.com',
+        'moda',
+        `${API_URL}/demo-assets/lojas/melina-couture.png`,
+      ],
+      [
+        'Electree',
+        'demo.electree@example.com',
+        'eletronicos',
+        `${API_URL}/demo-assets/lojas/electree.png`,
+      ],
+      [
+        'Roots',
+        'demo.roots@example.com',
+        'beleza',
+        `${API_URL}/demo-assets/lojas/roots.png`,
+      ],
+      [
+        'Whiskers',
+        'demo.whiskers@example.com',
+        'mercado',
+        `${API_URL}/demo-assets/lojas/whiskers.png`,
+      ],
+      [
+        'Bersay',
+        'demo.bersay@example.com',
+        'eletronicos',
+        `${API_URL}/demo-assets/lojas/bersay.png`,
+      ],
+      [
+        'Hobby',
+        'demo.hobby@example.com',
+        'jogos',
+        `${API_URL}/demo-assets/lojas/hobby.png`,
+      ],
     ]);
     expect(await prisma.user.count()).toBe(17);
     await expectNoExtras();
@@ -337,16 +440,106 @@ describe('Demo seed (e2e)', () => {
     });
     const before = await snapshot();
 
-    const second = await seedDemo(prisma, { password: 'outra-senha-local' });
+    const second = await seedDemo(prisma, {
+      password: 'outra-senha-local',
+      publicApiUrl: API_URL,
+    });
 
     expect(second).toMatchObject({
       subcategoriesCreated: 0,
       usersCreated: 0,
       productsCreated: 0,
       corrected: 0,
+      logosWritten: 0,
+      imagesWritten: 0,
     });
     expect(second.stores.every((store) => !store.created)).toBe(true);
     expect(await snapshot()).toEqual(before);
+  });
+
+  it('gives every store a logo and every product one image that the API serves', async () => {
+    const summary = await run();
+    expect(summary).toMatchObject({
+      logosWritten: DEMO_STORES.length,
+      imagesWritten: DEMO_PRODUCTS.length,
+    });
+
+    const stores = await prisma.store.findMany({ include: { owner: true } });
+    for (const store of stores) {
+      const key = store.owner.username.replace('demo.', '');
+      expect(store.logoUrl).toBe(`${API_URL}/demo-assets/lojas/${key}.png`);
+    }
+    const products = await prisma.product.findMany({
+      include: { images: true },
+    });
+    for (const product of products) {
+      expect([product.name, product.images.length]).toEqual([product.name, 1]);
+      expect(product.images[0].sortOrder).toBe(0);
+    }
+    const urls = [
+      ...stores.map((store) => store.logoUrl!),
+      ...products.map((product) => product.images[0].imageUrl),
+    ];
+    for (const url of urls) {
+      const response = await http().get(new URL(url).pathname).expect(200);
+      expect(response.headers['content-type']).toMatch(/^image\//);
+    }
+    // No two records share a file.
+    expect(new Set(urls).size).toBe(urls.length);
+    // The listing the frontend uses carries the image.
+    const listed = await http().get('/products?limit=100').expect(200);
+    for (const item of listed.body as { imageUrl: string | null }[]) {
+      expect(item.imageUrl).toContain('/demo-assets/produtos/');
+    }
+  });
+
+  it('follows a new API address and keeps images chosen by someone', async () => {
+    await run();
+    const store = await prisma.store.findFirstOrThrow({
+      where: { name: 'CJR' },
+    });
+    await prisma.store.update({
+      where: { id: store.id },
+      data: { logoUrl: 'https://exemplo.com/minha-logo.png' },
+    });
+    const banana = await prisma.product.findFirstOrThrow({
+      where: { name: 'Banana' },
+      include: { images: true },
+    });
+    await prisma.productImage.update({
+      where: { id: banana.images[0].id },
+      data: { imageUrl: 'https://exemplo.com/minha-banana.jpg' },
+    });
+    const ids = async () =>
+      (await prisma.productImage.findMany({ orderBy: { id: 'asc' } })).map(
+        (image) => image.id,
+      );
+    const before = await ids();
+
+    await expect(run('https://api.exemplo.com/loja')).resolves.toMatchObject({
+      logosWritten: DEMO_STORES.length - 1,
+      imagesWritten: DEMO_PRODUCTS.length - 1,
+    });
+
+    expect(await ids()).toEqual(before);
+    const images = await prisma.productImage.findMany();
+    expect(
+      images.filter((image) =>
+        image.imageUrl.startsWith('https://api.exemplo.com/loja/demo-assets/'),
+      ),
+    ).toHaveLength(DEMO_PRODUCTS.length - 1);
+    await expect(
+      prisma.store.findUniqueOrThrow({ where: { id: store.id } }),
+    ).resolves.toMatchObject({
+      logoUrl: 'https://exemplo.com/minha-logo.png',
+    });
+    await expect(
+      prisma.productImage.findUniqueOrThrow({
+        where: { id: banana.images[0].id },
+      }),
+    ).resolves.toMatchObject({
+      imageUrl: 'https://exemplo.com/minha-banana.jpg',
+    });
   });
 
   it('does not duplicate when two runs happen at the same time', async () => {
