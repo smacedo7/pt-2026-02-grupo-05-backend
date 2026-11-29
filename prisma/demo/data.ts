@@ -59,6 +59,9 @@ export const DEMO_STORES: readonly DemoStore[] = [
   },
   { key: 'bersay', name: 'Bersay', categorySlug: 'eletronicos' },
   { key: 'hobby', name: 'Hobby', categorySlug: 'jogos' },
+  // The only Figma stores of these categories used by the demo.
+  { key: 'be-well', name: 'Be Well', categorySlug: 'farmacia' },
+  { key: 'poplr', name: 'Poplr', categorySlug: 'brinquedos' },
 ];
 
 // Names, prices and availability come from the legible product list taken from
@@ -94,7 +97,7 @@ type DemoProduct = {
   description?: string;
 };
 
-export const DEMO_PRODUCTS: readonly DemoProduct[] = [
+const FIGMA_PRODUCTS: readonly DemoProduct[] = [
   {
     storeKey: 'repiit',
     storeLink: 'figma',
@@ -450,4 +453,250 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
     price: '6.99',
     stock: AVAILABLE,
   },
+];
+
+// Complementary demonstration data ("dado complementar"): the Figma shows no
+// product of these categories. Names, prices, availability and store links were
+// chosen for the demo; the photos come from Wikimedia Commons. They bring each
+// category to five products.
+export const DEMO_COMPLEMENTARY_PRODUCTS: readonly DemoProduct[] = [
+  // Moda.
+  {
+    storeKey: 'amoca',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'moda',
+    name: 'Camiseta Básica',
+    image: 'produtos/camiseta-basica.jpg',
+    price: '49.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'amoca',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'moda',
+    name: 'Calça Jeans',
+    image: 'produtos/calca-jeans.jpg',
+    price: '129.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'sneakerstore',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'moda',
+    name: 'Tênis Casual',
+    image: 'produtos/tenis-casual.jpg',
+    price: '249.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'melina-couture',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'moda',
+    name: 'Bolsa de Couro',
+    image: 'produtos/bolsa-de-couro.jpg',
+    price: '189.90',
+    stock: UNAVAILABLE,
+  },
+  {
+    storeKey: 'melina-couture',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'moda',
+    name: 'Óculos de Sol',
+    image: 'produtos/oculos-de-sol.jpg',
+    price: '99.90',
+    stock: AVAILABLE,
+  },
+
+  // Casa.
+  {
+    storeKey: 'mini-reno',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'casa',
+    name: 'Luminária de Mesa',
+    image: 'produtos/luminaria-de-mesa.jpg',
+    price: '89.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'mini-reno',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'casa',
+    name: 'Vaso de Planta',
+    image: 'produtos/vaso-de-planta.jpg',
+    price: '39.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'mini-reno',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'casa',
+    name: 'Caneca de Cerâmica',
+    image: 'produtos/caneca-de-ceramica.jpg',
+    price: '29.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'fluffy-house',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'casa',
+    name: 'Almofada Decorativa',
+    image: 'produtos/almofada-decorativa.jpg',
+    price: '59.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'fluffy-house',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'casa',
+    name: 'Jogo de Toalhas',
+    image: 'produtos/jogo-de-toalhas.jpg',
+    price: '79.90',
+    stock: UNAVAILABLE,
+  },
+
+  // Farmácia.
+  {
+    storeKey: 'be-well',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'farmacia',
+    name: 'Termômetro Digital',
+    image: 'produtos/termometro-digital.jpg',
+    price: '34.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'be-well',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'farmacia',
+    name: 'Curativos Adesivos',
+    image: 'produtos/curativos-adesivos.jpg',
+    price: '8.99',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'be-well',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'farmacia',
+    name: 'Álcool em Gel',
+    image: 'produtos/alcool-em-gel.jpg',
+    price: '12.50',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'be-well',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'farmacia',
+    name: 'Escova de Dentes',
+    image: 'produtos/escova-de-dentes.jpg',
+    price: '9.90',
+    stock: UNAVAILABLE,
+  },
+  {
+    storeKey: 'be-well',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'farmacia',
+    name: 'Protetor Solar',
+    image: 'produtos/protetor-solar.jpg',
+    price: '49.90',
+    stock: AVAILABLE,
+  },
+
+  // Jogos.
+  {
+    storeKey: 'hobby',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'jogos',
+    name: 'Xadrez',
+    image: 'produtos/xadrez.jpg',
+    price: '89.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'hobby',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'jogos',
+    name: 'Baralho',
+    image: 'produtos/baralho.jpg',
+    price: '14.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'hobby',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'jogos',
+    name: 'Dominó',
+    image: 'produtos/domino.jpg',
+    price: '29.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'hobby',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'jogos',
+    name: 'Dados',
+    image: 'produtos/dados.jpg',
+    price: '9.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'hobby',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'jogos',
+    name: 'Controle sem Fio',
+    image: 'produtos/controle-sem-fio.jpg',
+    price: '249.90',
+    stock: UNAVAILABLE,
+  },
+
+  // Brinquedos.
+  {
+    storeKey: 'poplr',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'brinquedos',
+    name: 'Urso de Pelúcia',
+    image: 'produtos/urso-de-pelucia.jpg',
+    price: '79.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'poplr',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'brinquedos',
+    name: 'Blocos de Montar',
+    image: 'produtos/blocos-de-montar.jpg',
+    price: '99.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'poplr',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'brinquedos',
+    name: 'Pião',
+    image: 'produtos/piao.jpg',
+    price: '14.90',
+    stock: AVAILABLE,
+  },
+  {
+    storeKey: 'poplr',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'brinquedos',
+    name: 'Carrinho de Brinquedo',
+    image: 'produtos/carrinho-de-brinquedo.jpg',
+    price: '34.90',
+    stock: UNAVAILABLE,
+  },
+  {
+    storeKey: 'poplr',
+    storeLink: 'associacao-de-demonstracao',
+    categorySlug: 'brinquedos',
+    name: 'Cubo Mágico',
+    image: 'produtos/cubo-magico.jpg',
+    price: '24.90',
+    stock: AVAILABLE,
+  },
+];
+
+export const DEMO_PRODUCTS: readonly DemoProduct[] = [
+  ...FIGMA_PRODUCTS,
+  ...DEMO_COMPLEMENTARY_PRODUCTS,
 ];

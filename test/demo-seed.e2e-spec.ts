@@ -1,9 +1,16 @@
 import { execSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { DEMO_PRODUCTS, DEMO_STORES } from './../prisma/demo/data';
+import {
+  DEMO_COMPLEMENTARY_PRODUCTS,
+  DEMO_PRODUCTS,
+  DEMO_STORES,
+} from './../prisma/demo/data';
 import { readDemoOptions, seedDemo } from './../prisma/demo/seed-demo';
+import { DEMO_ASSETS_DIR } from './../src/demo-assets/demo-assets';
 import { seedOfficialCategories } from './../src/categories/official-categories';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { createTestApp, resetDatabase } from './create-test-app';
@@ -51,6 +58,31 @@ const EXPECTED_PRODUCTS = [
   ['Leite Condensado', '7.99', true, 'd’carts & baskets', 'mercado'],
   ['Coca-Cola', '3.99', true, 'd’carts & baskets', 'mercado'],
   ['Farinha de Trigo', '6.99', true, 'd’carts & baskets', 'mercado'],
+  ['Camiseta Básica', '49.90', true, 'Amoca', 'moda'],
+  ['Calça Jeans', '129.90', true, 'Amoca', 'moda'],
+  ['Tênis Casual', '249.90', true, 'SneakerStore', 'moda'],
+  ['Bolsa de Couro', '189.90', false, 'Melina Couture', 'moda'],
+  ['Óculos de Sol', '99.90', true, 'Melina Couture', 'moda'],
+  ['Luminária de Mesa', '89.90', true, 'Mini Reno', 'casa'],
+  ['Vaso de Planta', '39.90', true, 'Mini Reno', 'casa'],
+  ['Caneca de Cerâmica', '29.90', true, 'Mini Reno', 'casa'],
+  ['Almofada Decorativa', '59.90', true, 'Fluffy House', 'casa'],
+  ['Jogo de Toalhas', '79.90', false, 'Fluffy House', 'casa'],
+  ['Termômetro Digital', '34.90', true, 'Be Well', 'farmacia'],
+  ['Curativos Adesivos', '8.99', true, 'Be Well', 'farmacia'],
+  ['Álcool em Gel', '12.50', true, 'Be Well', 'farmacia'],
+  ['Escova de Dentes', '9.90', false, 'Be Well', 'farmacia'],
+  ['Protetor Solar', '49.90', true, 'Be Well', 'farmacia'],
+  ['Xadrez', '89.90', true, 'Hobby', 'jogos'],
+  ['Baralho', '14.90', true, 'Hobby', 'jogos'],
+  ['Dominó', '29.90', true, 'Hobby', 'jogos'],
+  ['Dados', '9.90', true, 'Hobby', 'jogos'],
+  ['Controle sem Fio', '249.90', false, 'Hobby', 'jogos'],
+  ['Urso de Pelúcia', '79.90', true, 'Poplr', 'brinquedos'],
+  ['Blocos de Montar', '99.90', true, 'Poplr', 'brinquedos'],
+  ['Pião', '14.90', true, 'Poplr', 'brinquedos'],
+  ['Carrinho de Brinquedo', '34.90', false, 'Poplr', 'brinquedos'],
+  ['Cubo Mágico', '24.90', true, 'Poplr', 'brinquedos'],
 ];
 
 describe('Demo seed options', () => {
@@ -153,7 +185,7 @@ describe('Demo seed (e2e)', () => {
 
     expect(summary).toMatchObject({
       subcategoriesCreated: 5,
-      usersCreated: 17,
+      usersCreated: 19,
     });
     const parent = await http()
       .get('/categories/by-slug/eletronicos')
@@ -276,8 +308,20 @@ describe('Demo seed (e2e)', () => {
         'jogos',
         `${API_URL}/demo-assets/lojas/hobby.png`,
       ],
+      [
+        'Be Well',
+        'demo.be-well@example.com',
+        'farmacia',
+        `${API_URL}/demo-assets/lojas/be-well.png`,
+      ],
+      [
+        'Poplr',
+        'demo.poplr@example.com',
+        'brinquedos',
+        `${API_URL}/demo-assets/lojas/poplr.png`,
+      ],
     ]);
-    expect(await prisma.user.count()).toBe(17);
+    expect(await prisma.user.count()).toBe(19);
     await expectNoExtras();
   });
 
@@ -349,9 +393,11 @@ describe('Demo seed (e2e)', () => {
     }
     // Only these links have no store badge on any Figma card.
     expect(
-      DEMO_PRODUCTS.filter((product) => product.storeLink !== 'figma').map(
-        (product) => product.name,
-      ),
+      DEMO_PRODUCTS.filter(
+        (product) =>
+          product.storeLink !== 'figma' &&
+          !DEMO_COMPLEMENTARY_PRODUCTS.includes(product),
+      ).map((product) => product.name),
     ).toEqual([
       'Lápis Labial',
       'Contorno',
@@ -457,6 +503,37 @@ describe('Demo seed (e2e)', () => {
     expect(await snapshot()).toEqual(before);
   });
 
+  it('brings every root category to at least five products', async () => {
+    await run();
+
+    const roots = await prisma.category.findMany({
+      where: { parentCategoryId: null },
+      include: { subcategories: true },
+    });
+    const counts: Record<string, number> = {};
+    for (const root of roots) {
+      const ids = [root.id, ...root.subcategories.map((item) => item.id)];
+      counts[root.slug] = await prisma.product.count({
+        where: { categoryId: { in: ids } },
+      });
+    }
+    expect(counts).toEqual({
+      mercado: 10,
+      farmacia: 5,
+      beleza: 13,
+      moda: 5,
+      eletronicos: 13,
+      jogos: 5,
+      brinquedos: 5,
+      casa: 5,
+    });
+    // Nothing was added to the categories that already had five.
+    expect(
+      new Set(DEMO_COMPLEMENTARY_PRODUCTS.map((item) => item.categorySlug)),
+    ).toEqual(new Set(['moda', 'casa', 'farmacia', 'jogos', 'brinquedos']));
+    expect(DEMO_COMPLEMENTARY_PRODUCTS).toHaveLength(25);
+  });
+
   it('gives every store a logo and every product one image that the API serves', async () => {
     const summary = await run();
     expect(summary).toMatchObject({
@@ -484,8 +561,12 @@ describe('Demo seed (e2e)', () => {
       const response = await http().get(new URL(url).pathname).expect(200);
       expect(response.headers['content-type']).toMatch(/^image\//);
     }
-    // No two records share a file.
+    // No two records share a file, and no file is left without use.
     expect(new Set(urls).size).toBe(urls.length);
+    const files = ['lojas', 'produtos'].flatMap((folder) =>
+      readdirSync(join(DEMO_ASSETS_DIR, folder)),
+    );
+    expect(files).toHaveLength(urls.length);
     // The listing the frontend uses carries the image.
     const listed = await http().get('/products?limit=100').expect(200);
     for (const item of listed.body as { imageUrl: string | null }[]) {
@@ -546,8 +627,8 @@ describe('Demo seed (e2e)', () => {
     await Promise.all([run(), run()]);
 
     expect(await prisma.category.count()).toBe(13);
-    expect(await prisma.user.count()).toBe(17);
-    expect(await prisma.store.count()).toBe(17);
+    expect(await prisma.user.count()).toBe(19);
+    expect(await prisma.store.count()).toBe(19);
     expect(await prisma.product.count()).toBe(EXPECTED_PRODUCTS.length);
   });
 
@@ -572,7 +653,7 @@ describe('Demo seed (e2e)', () => {
     expect(await prisma.store.findUnique({ where: { id: store.id } })).toEqual(
       store,
     );
-    expect(await prisma.store.count()).toBe(18);
+    expect(await prisma.store.count()).toBe(20);
   });
 
   it.each([
@@ -710,7 +791,7 @@ describe('Demo seed (e2e)', () => {
       usersCreated: 0,
       productsCreated: 1,
     });
-    expect(await prisma.store.count()).toBe(17);
+    expect(await prisma.store.count()).toBe(19);
     expect(await prisma.product.count()).toBe(EXPECTED_PRODUCTS.length);
     await expect(
       prisma.store.findUniqueOrThrow({ where: { id: seededStore.id } }),
@@ -741,7 +822,7 @@ describe('Demo seed (e2e)', () => {
 
     const output = seed(demo);
     expect(output).not.toContain(PASSWORD);
-    expect(await prisma.store.count()).toBe(17);
+    expect(await prisma.store.count()).toBe(19);
     expect(await prisma.product.count()).toBe(EXPECTED_PRODUCTS.length);
 
     expect(seed(demo)).toContain('0 subcategories, 0 accounts and 0 products');
